@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeployFlow — Live Netlify Deployer</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 2.2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 1rem;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(6, 182, 212, 0.08);
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 0.4rem;
+    }
+
+    .file-name {
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: var(--accent);
+      color: #0b0f19;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .log-box {
+      background: #050811;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.83rem;
+      color: #a7f3d0;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .site-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      gap: 1rem;
+    }
+
+    .site-item a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .site-item a:hover {
+      text-decoration: underline;
+    }
+
+    .site-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: -0.6rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">DeployFlow</div>
+      <div class="badge">Live Netlify API</div>
+    </header>
+
+    <div class="card">
+      <h2>1. Netlify Credentials</h2>
+      <label for="tokenInput">Personal Access Token (saved only in your browser)</label>
+      <input type="password" id="tokenInput" placeholder="nfp_..." autocomplete="off" />
+      <div class="hint">Never share your HTML file with a token pasted into the code.</div>
+
+      <label for="siteNameInput">Custom Site Name (optional)</label>
+      <input type="text" id="siteNameInput" placeholder="my-awesome-site (leave blank for auto-name)" />
+    </div>
+
+    <div class="card">
+      <h2>2. Upload Website (.zip)</h2>
+      <div class="dropzone" id="dropzone">
+        <strong>Drag & drop your .zip file here</strong>
+        <p>or click to browse (make sure <code>index.html</code> is at the root of the zip)</p>
+        <div class="file-name" id="fileName"></div>
+        <input type="file" id="zipInput" accept=".zip" hidden />
+      </div>
+      <button id="deployBtn" disabled>Deploy to Web</button>
+    </div>
+
+    <div class="card">
+      <h2>3. Build & Deploy Log</h2>
+      <div class="log-box" id="logBox">Ready. Enter your token and select a .zip file.</div>
+    </div>
+
+    <div class="card">
+      <h2>4. Deployed Sites</h2>
+      <div id="sitesList">
+        <p class="empty">No sites deployed yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById("tokenInput");
+    const siteNameInput = document.getElementById("siteNameInput");
+    const dropzone = document.getElementById("dropzone");
+    const zipInput = document.getElementById("zipInput");
+    const fileNameEl = document.getElementById("fileName");
+    const deployBtn = document.getElementById("deployBtn");
+    const logBox = document.getElementById("logBox");
+    const sitesList = document.getElementById("sitesList");
+
+    let selectedFile = null;
+
+    // Load saved token & deploy history from localStorage
+    const savedToken = localStorage.getItem("deployflow_netlify_token");
+    if (savedToken) tokenInput.value = savedToken;
+
+    tokenInput.addEventListener("input", () => {
+      localStorage.setItem("deployflow_netlify_token", tokenInput.value.trim());
+      updateButtonState();
+    });
+
+    function getHistory() {
+      return JSON.parse(localStorage.getItem("deployflow_sites") || "[]");
+    }
+
+    function saveToHistory(site) {
+      const history = getHistory();
+      history.unshift(site);
+      localStorage.setItem("deployflow_sites", JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      if (!history.length) {
+        sitesList.innerHTML = '<p class="empty">No sites deployed yet.</p>';
+        return;
+      }
+      sitesList.innerHTML = history
+        .map(
+          (s) => `
+          <div class="site-item">
+            <div>
+              <a href="${s.liveUrl}" target="_blank" rel="noopener noreferrer">${s.liveUrl}</a>
+              <div class="site-meta">File: ${s.fileName} • ${s.time}</div>
+            </div>
+            <span class="badge">${s.state}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString();
+      logBox.textContent += `\n[${time}] ${msg}`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function updateButtonState() {
+      deployBtn.disabled = !(selectedFile && tokenInput.value.trim());
+    }
+
+    function handleFile(file) {
+      if (!file || !file.name.toLowerCase().endsWith(".zip")) {
+        log("Error: Please select a valid .zip file.");
+        return;
+      }
+      selectedFile = file;
+      fileNameEl.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      updateButtonState();
+    }
+
+    // Drag and drop events
+    dropzone.addEventListener("click", () => zipInput.click());
+    zipInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    // Real Netlify API deploy function
+    async function deployZipToNetlify(zipFile, netlifyToken, customName) {
+      const bodyPayload = {};
+      if (customName) {
+        bodyPayload.name = customName
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, "-")
+          .replace(/-+/g, "-");
+      }
+
+      log("Creating site on Netlify...");
+      const createRes = await fetch("https://api.netlify.com/api/v1/sites", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${netlifyToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(bodyPayload),
+      });
+
+      if (!createRes.ok) {
+        throw new Error(`Site creation failed (${createRes.status}): ${await createRes.text()}`);
+      }
+
+      const siteData = await createRes.json();
+      log(`Site created: ${siteData.name} (ID: ${siteData.id})`);
+
+      log(`Uploading ${zipFile.name}...`);
+      const deployRes = await fetch(
+        `https://api.netlify.com/api/v1/sites/${siteData.id}/deploys`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${netlifyToken}`,
+            "Content-Type": "application/zip",
+          },
+          body: zipFile,
+        }
+      );
+
+      if (!deployRes.ok) {
+        throw new Error(`Upload failed (${deployRes.status}): ${await deployRes.text()}`);
+      }
+
+      const deployData = await deployRes.json();
+      return {
+        liveUrl: deployData.ssl_url || deployData.url || siteData.ssl_url,
+        state: deployData.state || "published",
+        fileName: zipFile.name,
+        time: new Date().toLocaleString(),
+      };
+    }
+
+    deployBtn.addEventListener("click", async () => {
+      const token = tokenInput.value.trim();
+      const customName = siteNameInput.value.trim();
+      if (!selectedFile || !token) return;
+
+      deployBtn.disabled = true;
+      logBox.textContent = "Starting deployment...";
+
+      try {
+        const result = await deployZipToNetlify(selectedFile, token, customName);
+        log(`SUCCESS! Site is live at: ${result.liveUrl}`);
+        saveToHistory(result);
+      } catch (err) {
+        log(`ERROR: ${err.message}`);
+      } finally {
+        updateButtonState();
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
